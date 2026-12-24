@@ -1064,11 +1064,11 @@ function sMap3() {
   mapUI(); const q = M3.spot(h); hint(q.x + 10, q.y + 20, 1.2);
 }
 function mapUI() {
-  const u = M3.ok && M3.t0 !== undefined ? now - M3.t0 : 9, dn = d => { const k = cl((u - d) / .55); return k >= 1 ? 0 : -330 * (1 - back(k)); }, L = A.m_logo, w = 720, h = w * L.height / L.width;      // 標題、掣喺開場尾跌落嚟
-  X.save(); X.translate(960, 92 + dn(1.0)); X.rotate(.012 * Math.sin(now * 1.1)); X.scale(1 + .008 * Math.sin(now * 2.2), 1 - .008 * Math.sin(now * 2.2)); X.drawImage(L, -w / 2, -h / 2, w, h); X.restore();
-  const y1 = dn(1.25), y2 = dn(1.4); button(AU.isOn() ? 'snd' : 'mute', 1830, 90 + y1, 54, '#ff8fb8', () => AU.toggle()); button('gear', 90, 90 + y1, 58, '#4fb4ea', openSet); label('設置', 90, 184 + y1, 34, 0, 1, '#ffffff'); button('medal', 90, 298 + y2, 58, '#ffb21f', SAVES.open); label('存檔', 90, 392 + y2, 34, 0, 1, '#ffffff');
+  const u = M3.ok && M3.t0 !== undefined ? now - M3.t0 : 9, dn = d => { const k = cl((u - d) / .55); return k >= 1 ? 0 : -90 * (1 - back(k)); }, al = d => { X.globalAlpha = cl((u - d) / .3); }, L = A.m_logo, w = 720, h = w * L.height / L.width;      // 標題、掣喺開場尾淡入彈落（平板上邊有空位，唔可以喺畫布外面等）
+  al(1); X.save(); X.translate(960, 92 + dn(1.0)); X.rotate(.012 * Math.sin(now * 1.1)); X.scale(1 + .008 * Math.sin(now * 2.2), 1 - .008 * Math.sin(now * 2.2)); X.drawImage(L, -w / 2, -h / 2, w, h); X.restore();
+  const y1 = dn(1.25), y2 = dn(1.4); al(1.25); button(AU.isOn() ? 'snd' : 'mute', 1830, 90 + y1, 54, '#ff8fb8', () => AU.toggle()); button('gear', 90, 90 + y1, 58, '#4fb4ea', openSet); label('設置', 90, 184 + y1, 34, 0, 1, '#ffffff'); al(1.4); button('medal', 90, 298 + y2, 58, '#ffb21f', SAVES.open); label('存檔', 90, 392 + y2, 34, 0, 1, '#ffffff');
   // 攞咗幾多個勛章
-  const n = SAVES.AW.filter(([k]) => +SV.get(k) > 0).length, x = 1640, y = 90 + y1; X.save(); X.shadowColor = 'rgba(70,30,80,.35)'; X.shadowBlur = 14; X.shadowOffsetY = 8; X.fillStyle = '#fff'; X.beginPath(); X.roundRect(x - 104, y - 44, 208, 88, 44); X.fill(); X.restore(); X.fillStyle = '#6b3b55'; X.beginPath(); X.roundRect(x - 94, y - 34, 188, 68, 34); X.fill(); at('award', x - 78, y + 2, 122, .08 * Math.sin(now * 2)); label(`${n}/8`, x + 26, y + 3, 50, 0, 1, '#ffd84a');
+  const n = SAVES.AW.filter(([k]) => +SV.get(k) > 0).length, x = 1640, y = 90 + y1; al(1.25); X.save(); X.shadowColor = 'rgba(70,30,80,.35)'; X.shadowBlur = 14; X.shadowOffsetY = 8; X.fillStyle = '#fff'; X.beginPath(); X.roundRect(x - 104, y - 44, 208, 88, 44); X.fill(); X.restore(); X.fillStyle = '#6b3b55'; X.beginPath(); X.roundRect(x - 94, y - 34, 188, 68, 34); X.fill(); at('award', x - 78, y + 2, 122, .08 * Math.sin(now * 2)); label(`${n}/8`, x + 26, y + 3, 50, 0, 1, '#ffd84a'); X.globalAlpha = 1;
 }
 // ---------- 設置 ----------
 const ST_ = { t: 0, tab: 'dress', bg: null };
