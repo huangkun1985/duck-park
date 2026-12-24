@@ -11,7 +11,7 @@ URL='file:///'+SINGLE.replace('\\','/') if SINGLE else f'http://127.0.0.1:{v.ser
 with sync_playwright() as p:
     b=p.chromium.launch(channel='chrome',args=['--autoplay-policy=no-user-gesture-required']); c=b.new_context(viewport={'width':W,'height':H}); g=c.new_page(); errs=[]
     def hook(g): g.on('pageerror',lambda e:errs.append(str(e))); g.on('console',lambda m:errs.append(m.text) if m.type in('error','warning') else None)
-    hook(g); c.set_offline(bool(SINGLE)); up=lambda: g.wait_for_function("GS.scene==='map'&&!TR",timeout=30000); g.goto(URL); up(); ev=lambda *a: g.evaluate(*a)
+    hook(g); c.set_offline(bool(SINGLE)); up=lambda: g.wait_for_function("GS.scene==='map'&&!TR&&(!M3.ok||now-M3.t0>2.3)",timeout=30000); g.goto(URL); up(); ev=lambda *a: g.evaluate(*a)
     xy=lambda q: ev("([x,y])=>FIT.rot?[FIT.x+(1080-y)*FIT.s,FIT.y+x*FIT.s]:[FIT.x+x*FIT.s,FIT.y+y*FIT.s]",list(q))
     shot=lambda n: g.screenshot(path=f'{OUT}/{TAG}{n}.png')
     def ok(c,*m):
@@ -33,10 +33,10 @@ with sync_playwright() as p:
     if PART!='2':
         # 拖：手指向右 → 場景跟手轉；方向要跟畫面（直揸轉 90 度都一樣）；有上下限；放手彈返
         drag((960,1040),(1500,1040),False); time.sleep(.5); y=ev('M3.yaw'); ok(y<-15,'右拖冇轉',y); shot('02右拖'); g.mouse.up(); ok(ev("GS.scene")=='map' and not ev('!!TR'),'拖完當咗撳')
-        drag((1500,1040),(100,1040),False); time.sleep(.5); y=ev('M3.yaw'); ok(20<y<=40,'左拖',y); shot('03左拖'); g.mouse.up(); drag((960,300),(960,1000),False); time.sleep(.5); q=ev('M3.pitch'); ok(5<q<=19,'向下拖冇俯',q); shot('04俯視'); g.mouse.up(); drag((960,1000),(960,150),False); time.sleep(.5); q=ev('M3.pitch'); ok(-19<=q<-5,'向上拖',q); shot('05平視'); g.mouse.up(); time.sleep(4.5); ok(abs(ev('VIEW.y'))<3 and abs(ev('VIEW.p'))<3,'冇彈返',ev('[VIEW.y,VIEW.p]'))
+        drag((1500,1040),(100,1040),False); time.sleep(.5); y=ev('M3.yaw'); ok(20<y<=40,'左拖',y); shot('03左拖'); g.mouse.up(); drag((960,300),(960,1000),False); time.sleep(.5); q=ev('M3.pitch'); ok(5<q<=19,'向下拖冇俯',q); shot('04俯視'); g.mouse.up(); drag((960,1000),(960,150),False); time.sleep(.5); q=ev('M3.pitch'); ok(-9<=q<-3,'向上拖',q); shot('05平視'); g.mouse.up(); time.sleep(4.5); ok(abs(ev('VIEW.y'))<3 and abs(ev('VIEW.p'))<3,'冇彈返',ev('[VIEW.y,VIEW.p]'))
         a=[]; [a.append(ev('M3.yaw')) or time.sleep(.35) for _ in range(5)]; ok(max(a)-min(a)>.2,'冇自己擺',a)
         # 八個設施＋大黃鴨：喺每個角度，投影位置都要認得啱
-        bad=ev("""()=>{const r=[],s=[VIEW.y,VIEW.p];for(const y of[-37,-25,-12,0,12,25,37])for(const p of[-17,-8,0,8,17]){M3.yaw=y;M3.pitch=p;M3.render(now);for(const q of SPOT){const h=M3.spot(q.n);if(h.x<30||h.x>1890||h.y<30||h.y>1050)r.push([q.n,y,p,'出界',h.x|0,h.y|0]);HIT=SPOT.map(z=>{const e=M3.spot(z.n);return{id:'m_'+z.n,x:e.x,y:e.y,r:e.r}});const n=spotAt(h.x,h.y);if(n!==q.n)r.push([q.n,y,p,n])}}return r}"""); ok(not bad,'撳錯設施',len(bad),bad[:12])
+        bad=ev("""()=>{const r=[],s=[VIEW.y,VIEW.p];for(const y of[-37,-25,-12,0,12,25,37])for(const p of[-8,-4,0,8,17]){M3.yaw=y;M3.pitch=p;M3.render(now);for(const q of SPOT){const h=M3.spot(q.n);if(h.x<30||h.x>1890||h.y<30||h.y>1050)r.push([q.n,y,p,'出界',h.x|0,h.y|0]);HIT=SPOT.map(z=>{const e=M3.spot(z.n);return{id:'m_'+z.n,x:e.x,y:e.y,r:e.r}});const n=spotAt(h.x,h.y);if(n!==q.n)r.push([q.n,y,p,n])}}return r}"""); ok(not bad,'撳錯設施',len(bad),bad[:12])
         fr=[]
         for i,n in enumerate(FAC):                                                                                   # 真係轉完再撳入去；手指震 8px 都當撳
             up(); time.sleep(.15); d=[0,420,-420,250,-250,420,-420,0][i]

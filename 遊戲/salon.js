@@ -1,7 +1,7 @@
 // 髮型屋：揀客人 pick → 揀椅 chair → 坐低 sit → 洗頭 wash → 沖水 rinse → 吹乾 dry → 自由整髮 style → 戴頭飾 deco → 照鏡 mirror →（下一位）→ 髮型騷 show → end
 // 頭髮唔係圖：每條獨立記住長短、顏色、鬈度、亂度，即時用程式畫，所以剪到邊就短到邊。鴨仔座標＝276 闊，頭頂 y 32，腳底 y 389（圖係兩倍大）
 const SALON = (() => {
-  const G = { award: 0, s: null }; try { G.award = +localStorage.getItem('duckpark_salon') || 0; } catch (e) {}
+  const G = { award: 0, s: null }; G.award = +SV.get('salon') || 0;
   const INK = '#6b4030', HC = { x: 138, y: 118, rx: 101, ry: 86 }, NP = 24, SLT = 12, FEET = 389, S0 = 1.55, DX = 1040, DY = 880;
   const L2S = (x, y) => [DX + (x - 138) * S0, DY + (y - FEET) * S0], S2L = (x, y) => [(x - DX) / S0 + 138, (y - DY) / S0 + FEET];
   const NAT = { d1: '#e8a24a', d2: '#f0a6b8', d3: '#8a5638', d4: '#6377bd' };
@@ -108,7 +108,7 @@ const SALON = (() => {
   }
   // ---------- 畫面 ----------
   const TX = i => 330 + i * 176, shade = (x, y, w) => { X.fillStyle = 'rgba(150,90,100,.2)'; X.beginPath(); X.ellipse(x, y, w, w * .13, 0, 0, TAU); X.fill(); };
-  const bg = z => { const w = VW * z, h = VH * z, k = (z - 1) / .25; X.drawImage(A.bg_salon, -240 * k, -60 * k, w, h); };
+  const bg = z => { const w = VW * z, h = VH * z, k = (z - 1) / .25; STAGE.draw('salon', -240 * k, -60 * k, w, h); };
   const girl = (x, y, H, o = {}) => { if (now - (GS.actAt || 0) > 3.4) setAct(o.acts ? pickOne(o.acts) : 'idle'); GS.pose = null; puppet(x, y, H, { shadow: 'rgba(150,90,100,.22)' }); };
   const horse = (x, y, s) => { const i = A.b_horse; X.drawImage(i, x - i.width * s * .6, y - i.height * s * .47, i.width * s, i.height * s); };
   function car(x, y, s, whole) {                                         // 坐低之後淨係畫車頭（車窗喺鴨仔後面，畀佢遮住晒）
@@ -163,7 +163,7 @@ const SALON = (() => {
     X.save(); X.globalCompositeOperation = 'lighter'; for (let i = 0; i < 3; i++) { const a = Math.sin(now * .9 + i * 2.1) * .3; X.save(); X.translate(480 + i * 480, -60); X.rotate(a); const g = X.createLinearGradient(0, 0, 0, 1100); g.addColorStop(0, 'rgba(255,240,170,.3)'); g.addColorStop(1, 'rgba(255,240,170,0)'); X.fillStyle = g; X.beginPath(); X.moveTo(-26, 0); X.lineTo(26, 0); X.lineTo(210, 1100); X.lineTo(-210, 1100); X.fill(); X.restore(); } X.restore();
     D.L.forEach((m, i) => { const a = cl((u - .3 - i * .9) / .85), x = lerp(xs[i] < 960 ? -300 : 2220, xs[i], ease(a)), mv = a < 1 ? Math.abs(Math.sin(a * Math.PI * 4)) * 56 : 0, h = now - m.hop, j = h < .5 ? Math.sin(h / .5 * Math.PI) * 90 : a < 1 ? 0 : Math.abs(Math.sin(now * 3.4 + i)) * 14; if (a >= 1 && !m.in) { m.in = 1; m.hop = now; AU.ducks(3, .4, .9); AU.play('ding'); burst(xs[i], 480, 16, 520); } shade(x, 944, 180 - j * .5); stand(m.d, x, 950 - mv - j, 1.12, a < 1 ? Math.sin(a * 24) * .06 : Math.sin(now * 3 + i) * .03); if (a >= 1) HIT.push({ id: 'd_' + i, x, y: 720, r: 170, f: () => { m.hop = now; AU.ducks(2, .3, 1); burst(x, 470, 12, 460, 'heart', { c: '#ff8fb4' }); } }); });
     girl(n < 3 ? 965 : 970, 1015, 900, { acts: ['dance', 'jump', 'wave', 'dance'] }); if (Math.random() < .16) add({ x: rnd(VW), y: -20, k: 'petal', vx: rnd(-30, 30), vy: rnd(110, 210), g: 20, r: rnd(8, 13), c: pickOne(DYE), life: 4.5 });
-    if (p === 'show' && u > e0) { D.ph = 'end'; D.e = now; AU.play('stamp'); G.award++; try { localStorage.setItem('duckpark_salon', G.award); } catch (e) {} AU.ducks(12, 1, .9, true); later(.8, () => AU.say('b_award')); burst(575, 260, 28, 800); } drawFX();
+    if (p === 'show' && u > e0) { D.ph = 'end'; D.e = now; AU.play('stamp'); G.award++; SV.set('salon', G.award); AU.ducks(12, 1, .9, true); later(.8, () => AU.say('b_award')); burst(575, 260, 28, 800); } drawFX();
     if (p === 'end') { const v = now - D.e; at('b_award', 575, 250, 380 * lerp(2.2, 1, ease(cl(v / .22))), Math.sin(now * 2) * .04); if (v > 1.3) { button('again', 1590, 130, 70, '#ff9fc0', () => { AU.play('magic'); fresh(); }); button('home', 1780, 130, 70, '#7ccf72', () => { AU.play('pop'); go('map'); }, true); } }
   }
   SCN.salon = sSalon; OPEN.salon = 'salon';

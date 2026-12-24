@@ -1,6 +1,6 @@
 // 滑滑梯：砌三截滑道 build → 擺機關 gad → 揀落點 land → 揀坐墊 seat → 逐個瀡 ride（跳起攞星星）→ 大家一齊瀡 train → end。共用 game.js 嘅人偶、按鈕、特效、語音
 // 滑梯零件 l_* 由 滑滑梯\滑梯模型\出零件.py 計出嚟；SLP＝錨點 [x, y, 闊, 高]（170 px = 1 單位）同 path_*（49 點路徑）
-const SL = { award: 0 }; try { SL.award = +localStorage.getItem('duckpark_slide') || 0; } catch (e) {}
+const SL = { award: 0 }; SL.award = +SV.get('slide') || 0;
 const LK = 100, LX = 575, LY = 690, L_CA = Math.cos(14 * Math.PI / 180), L_SA = Math.sin(14 * Math.PI / 180), L_CP = Math.cos(25 * Math.PI / 180), L_SP = Math.sin(25 * Math.PI / 180), LZ = 3.7;
 const lp = ([x, y, z]) => [LX + (x * L_CA + y * L_SA) * LK, LY - (z * L_CP + (y * L_CA - x * L_SA) * L_SP) * LK], ldep = ([x, y, z]) => (x * L_SA - y * L_CA) * L_CP + z * L_SP;
 const PCS = ['straight', 'wave', 'spiral', 'tunnel', 'bells'], SEATS = ['ring', 'mat', 'card'], DUCKS = ['h_fever_3', 'h_tummy_3', 'h_cold_3'], LEGK = .2129;
@@ -183,7 +183,7 @@ function sSlide() {
   // 鏡頭：瀡嗰陣跟住，Quinney 推得近啲；入池之後影住波波池
   let z = 1, fx = 960, fy = 540; if (r && r.ph !== 'sit') { const p = r.ph === 'go' ? onTrack(Math.min(r.s, D.len)).q : D.poolAt; [fx, fy] = lp(p); fy -= r.me ? 90 : 50; fx += D.train ? -50 : 60; z = D.train ? 1.7 : r.me ? 2.1 : 1.65; } else if (r) { z = r.me ? 1.7 : 1.4; [fx, fy] = lp(QPT[0]); fy -= 90; } else if (end) { z = 1.75; [fx, fy] = lp(D.poolAt); fx -= 40; fy -= 110; }
   const e = 1 - Math.exp(-dt * (r ? 5 : 3)); D.cz = lerp(D.cz || 1, z, e); D.cx = lerp(D.cx || 960, fx, e); D.cy = lerp(D.cy || 540, fy, e); ZM = { z: D.cz, x: Math.min(0, Math.max(1920 * (1 - D.cz), 960 - D.cx * D.cz)), y: Math.min(0, Math.max(1080 * (1 - D.cz), 540 - D.cy * D.cz)) };
-  Wm(); X.drawImage(A.bg_slide, 0, 0, VW, VH); drawSlide(); const next = D.next;
+  Wm(); STAGE.draw('slide', 0, 0, VW, VH); drawSlide(); const next = D.next;
   // 下一截嘅位：半透明影子
   const free = PCS.filter(k => !D.pcs.includes(k)), sug = ['wave', 'spiral', 'bells', 'tunnel', 'straight'].find(k => free.includes(k));
   if (D.ph === 'build' && !D.fly) { const k = D.drag ? D.drag.k : sug; X.globalAlpha = (D.drag ? .5 : .26) + .12 * Math.sin(now * 5); kl('l_' + k, next); X.globalAlpha = 1; if (!D.drag) { const q = SLP['path_' + k][24], [x, y] = lp(next.map((v, i) => v + q[i])); target([x, y], 120); } }
@@ -214,7 +214,7 @@ function sSlide() {
   button('back', 90, 90, 58, '#ffd84a', () => { AU.play('pop'); go('map'); });
   if (end) {
     if (now - (D.pet || 0) > .13) { D.pet = now; const v = ZM; add({ x: (rnd(VW) - v.x) / v.z, y: -v.y / v.z - 20, k: 'petal', vy: rnd(80, 150), r: rnd(6, 11), life: 6, c: pickOne(['#ffe08a', '#ffb3c9', '#9fe0c8', '#fff', '#a9d8f5']) }); }
-    if (eu > 2.4) { if (!D.st) { D.st = 1; AU.play('stamp'); SL.award++; try { localStorage.setItem('duckpark_slide', SL.award); } catch (e) {} AU.say('l_award'); later(4.9, () => AU.ducks(12, 1, .9, true)); later(6.4, () => lsay('again')); } at('l_award', 330, 330, 380 * lerp(2.2, 1, ease(seg(eu, 2.4, 2.62))), -.06 + Math.sin(now * 2) * .03); }
+    if (eu > 2.4) { if (!D.st) { D.st = 1; AU.play('stamp'); SL.award++; SV.set('slide', SL.award); AU.say('l_award'); later(4.9, () => AU.ducks(12, 1, .9, true)); later(6.4, () => lsay('again')); } at('l_award', 330, 330, 380 * lerp(2.2, 1, ease(seg(eu, 2.4, 2.62))), -.06 + Math.sin(now * 2) * .03); }
     if (eu > 3.8) { bubble('b_ride', 200, 690, 84, false, 'l_waist', () => { AU.play('magic'); newSlide(true); later(.4, () => lsay('seat')); }); button('again', 400, 690, 76, '#ff9fc0', () => { AU.play('magic'); go('slide'); }); button('home', 590, 690, 76, '#7ccf72', () => { AU.play('pop'); go('map'); }, true); }
   }
 }

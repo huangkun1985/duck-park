@@ -1,7 +1,7 @@
 // 森林魚塘：揀魚網 pick → 落水撈 scoop → 睇桶仔 look → 砌石仔 stone → 過河 cross → 放返屋企 free → 大魚跳 big → end
 // 水入面嘅嘢罩一層水色；人企水＝畫完成個人再用背景蓋返水面以下。網：身 → 水面 → 網 → 長柄 → 拳頭
 const POND = (() => {
-  const G = { award: 0, s: null }; try { G.award = +localStorage.getItem('duckpark_pond') || 0; } catch (e) {}
+  const G = { award: 0, s: null }; G.award = +SV.get('pond') || 0;
   const INK = '#5c3b28', NETS = ['net_heart', 'net_duck', 'net_star'], NX = [830, 1180, 1530], SCL = [1, 1.122, 1.26, 1.335, 1.498, 1.682, 1.888, 2], BK = [1715, 1048, 300];
   let D = null; const say = n => AU.say('n_' + n), idle0 = () => now - idleAt > 1;
   const phase = p => { D.ph = p; D.t = now; D.did = false; D.voT = now; D.show = now; idleAt = now; };
@@ -10,7 +10,7 @@ const POND = (() => {
 
   // ---------- 畫嘢 ----------
   const pic = (n, x, y, s, r = 0, ax = .5, ay = .5, fx = 1) => { const i = A['n_' + n]; X.save(); X.translate(x, y); X.rotate(r); X.scale(s * fx, s); X.drawImage(i, -i.width * ax, -i.height * ay); X.restore(); };
-  const bg = () => X.drawImage(A.bg_pond, 0, 0, VW, VH), shade = (x, y, w, al = .22, k = .2) => { X.fillStyle = `rgba(50,80,60,${al})`; X.beginPath(); X.ellipse(x, y, w, w * k, 0, 0, TAU); X.fill(); };
+  const bg = () => STAGE.draw('pond', 0, 0, VW, VH), shade = (x, y, w, al = .22, k = .2) => { X.fillStyle = `rgba(50,80,60,${al})`; X.beginPath(); X.ellipse(x, y, w, w * k, 0, 0, TAU); X.fill(); };
   const wet = {}; function under(n, x, y, s, r = 0, fx = 1, al = .93) { if (!wet[n]) { const i = A['n_' + n], q = wet[n] = mk(i.width, i.height), g = q.getContext('2d'); g.drawImage(i, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(190,232,246,.32)'; g.fillRect(0, 0, 999, 999); } const i = wet[n]; shade(x + 10, y + i.height * s * .62, i.width * s * .38, .15 * al); X.save(); X.globalAlpha = al; X.translate(x, y); X.rotate(r); X.scale(s * fx, s); X.drawImage(i, -i.width / 2, -i.height / 2); X.restore(); }
   const rings = (x, y, w, n = 3, al = .85, part = 0) => { X.save(); if (part) { X.beginPath(); X.rect(0, part < 0 ? 0 : y, VW, part < 0 ? y : VH); X.clip(); } X.lineCap = 'round'; for (let i = 0; i < n; i++) for (const [a, b] of [[.15, 1.35], [1.8, 2.95], [3.5, 4.7], [5, 6]]) { const q = w * (1 + i * .38 + .05 * Math.sin(now * 3 - i)); X.strokeStyle = `rgba(255,255,255,${al * (1 - i / n * .75)})`; X.lineWidth = 6 - i * 1.2; X.beginPath(); X.ellipse(x, y, q, q * .27, 0, a + i * .3, b + i * .3); X.stroke(); } X.restore(); };
   const rip = (x, y, w = 110) => { D.rip.push({ x, y, w, t: now }); if (D.rip.length > 26) D.rip.shift(); };
@@ -167,7 +167,7 @@ const POND = (() => {
       if (u >= 1) { splash(J.x1, J.y, 1.6); D.bx = J.x1; D.by = J.y; D.J = null; if (J.n === 1) later(.6, () => D.ph === 'big' && say('again')); if (J.n >= 3) { AU.play('cheer'); AU.ducks(10, .8, .9, true); later(1.1, toEnd); } } }
     drawSpl(); hearts(D.jump, 3); if (!J && !D.pic && !PT.down && !TR && now - D.t > 2 && (D.jump < 1 || idle > 3)) { const x = 700, y = 700; ring(x, y, 130, .5); ptr(x, y, (now * 1.2) % 1 > .5 ? 1 : 0); } if (idle > 9 && now - D.voT > 9 && !D.pic) { D.voT = now; say('again'); }
   }
-  function toEnd() { if (D.ph !== 'big') return; phase('end'); AU.play('stamp'); G.award++; try { localStorage.setItem('duckpark_pond', G.award); } catch (e) {} later(.8, () => say('award')); burst(1450, 380, 28, 800); AU.ducks(12, 1, .9, true); setAct('jump'); }
+  function toEnd() { if (D.ph !== 'big') return; phase('end'); AU.play('stamp'); G.award++; SV.set('pond', G.award); later(.8, () => say('award')); burst(1450, 380, 28, 800); AU.ducks(12, 1, .9, true); setAct('jump'); }
   function end() {
     bg(); D.pads.forEach(pad); const v = now - D.t; X.fillStyle = `rgba(60,90,120,${.3 * cl(v * 3)})`; X.fillRect(0, 0, VW, VH); const k = back(cl(v / .5)), h = 640, w = h * 16 / 9; X.save(); X.translate(690, lerp(-500, 480, k)); X.rotate(-.04); X.shadowColor = 'rgba(40,40,60,.4)'; X.shadowBlur = 26; X.shadowOffsetY = 12; X.fillStyle = '#fffaf0'; X.beginPath(); X.roundRect(-w / 2 - 28, -h / 2 - 28, w + 56, h + 96, 22); X.fill(); X.shadowColor = 'transparent'; X.drawImage(D.pic, -w / 2, -h / 2, w, h); X.restore();
     at('n_award', 1560, 400, 560 * lerp(2.2, 1, ease(cl((v - .3) / .22))) * (v > .3 ? 1 : 0) || 1, Math.sin(now * 2) * .04); if (Math.random() < .12) add({ x: rnd(VW), y: -20, k: 'petal', vx: rnd(-30, 30), vy: rnd(110, 200), g: 20, r: rnd(8, 13), c: pickOne(['#ff8fb4', '#ffd84a', '#8cc9ee', '#7ccf72']), life: 4.5 });

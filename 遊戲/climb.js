@@ -2,7 +2,7 @@
 // 世界座標：牆腳畫面 y 0–1080，向上係負數；D.cy＝鏡頭頂。攀石牆係透明玻璃：觀眾喺玻璃呢邊，Quinney 喺對面爬，所以面向我哋。
 // 次序：天、樹 → 玻璃底色 → 木架、小鴨 → 安全繩 → 人 → 吊環、梯 → 拳頭（手指包住）→ 石底面＋螺絲（貼實玻璃）→ 玻璃反光
 const CLIMB = (() => {
-  const G = { award: 0, s: null }; try { G.award = +localStorage.getItem('duckpark_climb') || 0; } catch (e) {}
+  const G = { award: 0, s: null }; G.award = +SV.get('climb') || 0;
   const INK = '#5c3b28', K0 = 1920 / 1344, WH = 565 * K0, H0 = 860, SCL = [1, 1.122, 1.26, 1.335, 1.498, 1.682, 1.888, 2, 2.245, 2.52, 2.67, 2.997, 3.364], KINDS = ['dome', 'bean', 'stone', 'heart', 'star', 'duck', 'flower', 'cloud'];
   let D = null; const say = n => AU.say('c_' + n), idle0 = () => now - idleAt > 1, rad = Math.PI / 180;
   const phase = p => { D.ph = p; D.t = now; D.did = false; D.voT = now; idleAt = now; };
@@ -44,11 +44,11 @@ const CLIMB = (() => {
     panels((a, b) => { for (const x of [GL, GR]) for (const y of [a + 60, b - 60]) bolt(x, y, 11); });
   }
   function world() {                                                      // 天 → 雲 → 牆 → 牆腳／山頂
-    const c = D.cy; let g = X.createLinearGradient(0, 100 - c, 0, -1700 - c); g.addColorStop(0, '#fcf6ea'); g.addColorStop(1, '#cbe4f0'); X.fillStyle = g; X.fillRect(0, 0, VW, VH);
+    const c = D.cy; let g = X.createLinearGradient(0, 100 - c, 0, -1700 - c); g.addColorStop(0, '#c4ebf6'); g.addColorStop(1, '#5fbdea'); X.fillStyle = g; X.fillRect(0, 0, VW, VH);
     for (const [x, y, s] of [[165, -300, 1.1], [1775, -520, 1.25], [130, -900, 1.25], [1800, -1080, 1], [190, -1420, 1], [760, -430, .9], [1230, -880, 1.1], [640, -1190, .85], [1120, -60, .7]]) { const Y = y - c; if (Y > -200 && Y < 1300) pic('sky', x + Math.sin(now * .25 + y) * 14, Y, s); }
-    if (c > -1080) X.drawImage(A.bg_climb1, 0, -c, VW, VH);
-    if (CS + VH - c > 0) { const y = CS - c; X.drawImage(A.bg_climb2, 0, y, VW, VH); if (y + VH < VH + 10) { X.fillStyle = '#c4a076'; X.fillRect(0, y + VH - 4, VW, 14); X.fillStyle = INK; X.fillRect(0, y + VH - 6, VW, 4); X.fillRect(0, y + VH + 9, VW, 5); for (let x = 0; x < VW; x += 16) X.fillRect(x, y + VH, 4, 9); } }
-    glassBack();
+    if (c > -1080) STAGE.draw('climb1', 0, -c, VW, VH, 1);
+    if (CS + VH - c > 0) { const y = CS - c; STAGE.draw('climb2', 0, y, VW, VH, 1); if (y + VH < VH + 10) { X.fillStyle = '#c4a076'; X.fillRect(0, y + VH - 4, VW, 14); X.fillStyle = INK; X.fillRect(0, y + VH - 6, VW, 4); X.fillRect(0, y + VH + 9, VW, 5); for (let x = 0; x < VW; x += 16) X.fillRect(x, y + VH, 4, 9); } }
+    STAGE.air('day'); glassBack();
   }
   const HK = { on: 0, q: [] }, hk = HOOK.draw; HOOK.draw = (g, n, m, r) => { if (HK.on && /^hand_/.test(n)) { HK.q.push([n, m, r]); return true; } return hk(g, n, m, r); };       // 拳頭留返，畫完吊環同梯先畫
   const front = () => { rings(); ladder(); if (HK.q.length) { X.save(); for (const [n, m, r] of HK.q) draw0(X, n, m, ...r); X.restore(); HK.q = []; } route(); glassFront(); };
@@ -187,7 +187,7 @@ const CLIMB = (() => {
     if (D.want) { D.want = 0; drawFX(); const c = D.pic = mk(960, 540); c.getContext('2d').drawImage(cv, 0, 0, 960, 540); D.fl = now; AU.play('shutter'); AU.ducks(6, .5, .9); later(1, toEnd); return; }
     if (now - D.t > 1.2 && !D.pic) { const j = 1 + .04 * Math.sin(now * 5); at('duck_photo', 230, 830, 340 * j); HIT.push({ id: 'cam', x: 230, y: 830, r: 180, f: () => { if (!D.pic) { D.did = true; D.want = 1; react('p04', 2); setAct('wave'); } } }); hint(210, 820, 1.5); if (now - D.t > 22) D.want = 1; }
   }
-  function toEnd() { if (D.ph !== 'view') return; phase('end'); AU.play('stamp'); G.award++; try { localStorage.setItem('duckpark_climb', G.award); } catch (e) {} later(.8, () => say('award')); burst(1450, 380, 28, 800); AU.ducks(12, 1, .9, true); }
+  function toEnd() { if (D.ph !== 'view') return; phase('end'); AU.play('stamp'); G.award++; SV.set('climb', G.award); later(.8, () => say('award')); burst(1450, 380, 28, 800); AU.ducks(12, 1, .9, true); }
   function end() {
     D.cy = CS; world(); const v = now - D.t; X.fillStyle = `rgba(60,90,120,${.3 * cl(v * 3)})`; X.fillRect(0, 0, VW, VH); const k = back(cl(v / .5)), h = 640, w = h * 16 / 9; X.save(); X.translate(690, lerp(-500, 480, k)); X.rotate(-.04); X.shadowColor = 'rgba(40,40,60,.4)'; X.shadowBlur = 26; X.shadowOffsetY = 12; X.fillStyle = '#fffaf0'; X.beginPath(); X.roundRect(-w / 2 - 28, -h / 2 - 28, w + 56, h + 96, 22); X.fill(); X.shadowColor = 'transparent'; X.drawImage(D.pic, -w / 2, -h / 2, w, h); X.restore();
     if (v > .3) at('c_award', 1580, 400, 560 * lerp(2.2, 1, ease(cl((v - .3) / .22))), Math.sin(now * 2) * .04); if (Math.random() < .12) add({ x: rnd(VW), y: -20, k: 'petal', vx: rnd(-30, 30), vy: rnd(110, 200), g: 20, r: rnd(8, 13), c: pickOne(['#ff8fb4', '#ffd84a', '#8cc9ee', '#7ccf72']), life: 4.5 });

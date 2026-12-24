@@ -6,19 +6,30 @@ const A = {};                                                       // 素材（
 let ready = 0, T0 = 0, now = 0;
 ASSETS.forEach(n => { const i = new Image(); i.onload = i.onerror = () => { ready++; if (!i.naturalWidth) console.error('缺素材', n); }; i.src = typeof DATA !== 'undefined' ? DATA[n] : 'assets/' + n + '.webp'; A[n] = i; IMG[n] = i; IMG['cp_@' + n] = i; });
 
+// ---------- 存檔（只存喺呢部機嘅瀏覽器）：三個位，每個位有自己嘅勛章同造型；傾斜開關係成部機共用 ----------
+const SV = (() => {
+  const P = 'duckpark_', KEYS = ['princess', 'doctor', 'sand', 'slide', 'salon', 'swing', 'pond', 'climb', 'look'], mem = {}, G = { N: 3, n: 1, ok: true };
+  const rd = k => { try { const v = localStorage.getItem(P + k); return v === null && k in mem ? mem[k] : v; } catch (e) { return k in mem ? mem[k] : null; } };
+  const wr = (k, v) => { mem[k] = String(v); try { localStorage.setItem(P + k, v); G.ok = true; } catch (e) { G.ok = false; } }, rm = k => { delete mem[k]; try { localStorage.removeItem(P + k); } catch (e) {} };
+  G.at = (i, k) => rd(`s${i}_${k}`); G.get = k => G.at(G.n, k); G.time = i => +G.at(i, 't') || 0; G.has = i => i === G.n || G.time(i) > 0;
+  G.set = (k, v) => { wr(`s${G.n}_${k}`, v); wr(`s${G.n}_t`, Date.now()); if (!G.asked && navigator.storage && navigator.storage.persist && !/Firefox/.test(navigator.userAgent)) { G.asked = 1; navigator.storage.persist().catch(() => {}); } };      // 請瀏覽器唔好自動清走（Firefox 會彈框，唔問）
+  G.use = i => { G.n = i; wr('slot', i); wr(`s${i}_t`, Date.now()); }; G.wipe = i => { for (const k of [...KEYS, 't']) rm(`s${i}_${k}`); };
+  const s = +rd('slot'); if (s >= 1 && s <= G.N) G.n = s; else { const old = KEYS.filter(k => rd(k) !== null); for (const k of old) wr('s1_' + k, rd(k)); if (old.length) wr('s1_t', Date.now()); wr('slot', 1); }      // 舊版得一份紀錄：搬去第 1 個位
+  return G;
+})();
 // ---------- 遊戲狀態 ----------
 const GS = { scene: 'load', suit: 'duck', crown: null, shoes: 'rose', neck: null, hold: null, bow: null, stickers: [], glitter: [], used: {}, tried: {}, face: 'p04', faceUntil: 0, autoC: true, autoS: true, award: 0 };
-try { GS.award = +localStorage.getItem('duckpark_princess') || 0; } catch (e) {}
+GS.award = +SV.get('princess') || 0;
 const SUITS = ['rose', 'star', 'swan', 'ice', 'butterfly', 'mermaid', 'duck', 'rain', 'wings', 'captain'];
 const MATCH = { rose: ['rose', 'rose'], star: ['star', 'star'], swan: ['duck', 'rose'], ice: ['ice', 'crystal'], butterfly: ['butterfly', 'crystal'], mermaid: ['shell', null] };
 const CRN = { rose: [150, 1.12], star: [150, 1.12], duck: [128, 1.5], ice: [150, 1.15], butterfly: [150, 1.15], flower: [190, 1.28], shell: [146, 1.22] };
 const STK = ['heart', 'star', 'flower', 'butterfly', 'duck', 'crown', 'moon', 'rainbow', 'strawberry', 'gem', 'rose', 'pearl'];
 const BLUSH = ['#ff7d9c', '#ff9a76', '#c98be6'], BOWS = ['pink', 'lilac', 'blue', 'yellow'];
 const HOLD = ['wand_heart', 'wand_star', 'wand_duck', 'wand_starfish', 'bouquet'], NECK = ['heart', 'star', 'duck', 'shell'];
-// 設置揀咗嘅造型：存 localStorage，帶入所有遊戲；fresh() 之後會著返呢套
-let LOOK = null; try { const l = JSON.parse(localStorage.getItem('duckpark_look') || 'null'), ok = (v, a) => v === null || a.includes(v); if (l && SUITS.includes(l.suit)) LOOK = { suit: l.suit, crown: ok(l.crown, [...Object.keys(CRN), 'doctor']) ? l.crown : null, shoes: ['rose', 'star', 'crystal'].includes(l.shoes) ? l.shoes : 'rose', neck: ok(l.neck, NECK) ? l.neck : null, hold: ok(l.hold, HOLD) ? l.hold : null, autoC: !!l.autoC, autoS: !!l.autoS }; } catch (e) {}
+// 設置揀咗嘅造型：跟存檔走，帶入所有遊戲；fresh() 之後會著返呢套
+const readLook = i => { try { const l = JSON.parse(SV.at(i, 'look') || 'null'), ok = (v, a) => v === null || a.includes(v); if (l && SUITS.includes(l.suit)) return { suit: l.suit, crown: ok(l.crown, [...Object.keys(CRN), 'doctor']) ? l.crown : null, shoes: ['rose', 'star', 'crystal'].includes(l.shoes) ? l.shoes : 'rose', neck: ok(l.neck, NECK) ? l.neck : null, hold: ok(l.hold, HOLD) ? l.hold : null, autoC: !!l.autoC, autoS: !!l.autoS }; } catch (e) {} return null; }; let LOOK = readLook(SV.n);
 const wearLook = () => { if (LOOK) Object.assign(GS, LOOK); }; wearLook();
-function saveLook() { const { suit, crown, shoes, neck, hold, autoC, autoS } = GS; LOOK = { suit, crown, shoes, neck, hold, autoC, autoS }; try { localStorage.setItem('duckpark_look', JSON.stringify(LOOK)); } catch (e) {} }
+function saveLook() { const { suit, crown, shoes, neck, hold, autoC, autoS } = GS; LOOK = { suit, crown, shoes, neck, hold, autoC, autoS }; SV.set('look', JSON.stringify(LOOK)); }
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const paint = mk(540, 670), PG = paint.getContext('2d');            // 腮紅圖層（頭嘅座標）
 
@@ -72,7 +83,7 @@ HOOK.draw = (g, name, m, r) => {
 };
 function starPath(g, x, y, r, k = .42, n = 5) { g.beginPath(); for (let i = 0; i < n * 2; i++) { const a = -Math.PI / 2 + i * Math.PI / n, q = i % 2 ? r * k : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); }
 function makeup(g, m) {                                               // 腮紅 → 閃粉 → 貼紙（全部喺頭貼紙上面，相片冇改）
-  g.save(); g.setTransform(...m); g.globalAlpha = .8; g.drawImage(paint, 0, 0); g.globalAlpha = 1;
+  if (HB.plain) return; g.save(); g.setTransform(...m); g.globalAlpha = .8; g.drawImage(paint, 0, 0); g.globalAlpha = 1;
   for (const p of GS.glitter) { const k = .65 + .35 * Math.sin(now * 4 + p.p); g.globalAlpha = .5 + .5 * k; starPath(g, p.x, p.y, p.r * (.75 + .35 * k), p.n === 4 ? .32 : .45, p.n); g.fillStyle = p.c; g.fill(); } g.globalAlpha = 1;
   for (const s of GS.stickers) { const i = A['sticker_' + s.n], k = s.s * (1 + .5 * Math.max(0, 1 - (now - s.t) * 5)); g.save(); g.translate(s.x, s.y); g.rotate(s.r); g.scale(k, k); g.drawImage(i, -i.width / 2, -i.height / 2); g.restore(); }
   g.restore();
@@ -128,13 +139,13 @@ function drawFX() {
 }
 // ---------- 介面 ----------
 let HIT = [];                                                          // 每格重建：{x,y,r,f}
-const at = (n, x, y, h, r = 0, maxW = 0) => { const i = typeof n === 'string' ? A[n] : n; let s = h / i.height; if (maxW) s = Math.min(s, maxW / i.width); X.save(); X.translate(x, y); X.rotate(r); X.drawImage(i, -i.width * s / 2, -i.height * s / 2, i.width * s, i.height * s); X.restore(); };
+const at = (n, x, y, h, r = 0, maxW = 0) => { const i = typeof n === 'string' ? A[n] : n; let s = h / i.height; if (maxW) s = Math.min(s, maxW / i.width); if (h > 250 && typeof n === 'string' && n.endsWith('award')) return STAGE.medal(i, x, y, i.width * s, i.height * s, r); X.save(); X.translate(x, y); X.rotate(r); X.drawImage(i, -i.width * s / 2, -i.height * s / 2, i.width * s, i.height * s); X.restore(); };
 let press = { id: null, t: 0 };
 function bubble(id, x, y, r, on, content, f) {
-  const p = press.id === id ? 1 - .14 * Math.max(0, 1 - (now - press.t) * 4) : 1, q = r * p * (on ? 1.06 + .02 * Math.sin(now * 5) : 1); HIT.push({ id, x, y, r: r * 1.12, f });
-  X.save(); X.shadowColor = 'rgba(120,50,80,.35)'; X.shadowBlur = 14; X.shadowOffsetY = 6; X.fillStyle = '#fff'; X.beginPath(); X.arc(x, y, q, 0, TAU); X.fill(); X.restore();
-  X.fillStyle = on ? '#ffd3e2' : '#fdeaf2'; X.beginPath(); X.arc(x, y, q * .9, 0, TAU); X.fill(); X.lineWidth = q * .09; X.strokeStyle = on ? '#f2b632' : '#f0b9cf'; X.stroke();
-  if (typeof content === 'function') content(x, y, q); else at(content, x, y, q * 1.32, 0, q * 1.36);
+  const dn = press.id === id ? Math.max(0, 1 - (now - press.t) * 4) : 0, q = r * (1 - .08 * dn) * (on ? 1.06 + .02 * Math.sin(now * 5) : 1); STAGE.row(x, y, r); HIT.push({ id, x, y, r: r * 1.12, f }); const e = q * .1, arc = (yy, R, c) => { X.fillStyle = c; X.beginPath(); X.arc(x, yy, R, 0, TAU); X.fill(); };
+  X.save(); X.shadowColor = 'rgba(90,40,80,.34)'; X.shadowBlur = 12; X.shadowOffsetY = 6; arc(y + e, q, on ? '#d98a12' : '#d58fab'); X.restore(); arc(y + e * dn, q, on ? '#ffc62e' : '#ffc3d6');
+  const g = X.createLinearGradient(0, y - q, 0, y + q); g.addColorStop(0, '#ffffff'); g.addColorStop(1, on ? '#ffe9a8' : '#ffe6ef'); arc(y + e * dn, q * .87, g);
+  if (typeof content === 'function') content(x, y, q); else at(content, x, y + e * dn, q * 1.32, 0, q * 1.36);
   if (on) for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + now * .6; starPath(X, x + Math.cos(a) * q * 1.1, y + Math.sin(a) * q * 1.1, q * .15); X.strokeStyle = '#fff'; X.lineWidth = 4; X.lineJoin = 'round'; X.stroke(); X.fillStyle = '#ffd84a'; X.fill(); }
 }
 const ICON = {
@@ -143,19 +154,21 @@ const ICON = {
   save: g => { g.moveTo(0, -.42); g.lineTo(0, .16); g.moveTo(-.25, -.06); g.lineTo(0, .18); g.lineTo(.25, -.06); g.moveTo(-.4, .4); g.lineTo(.4, .4); },
   snd: g => { g.moveTo(-.42, -.14); g.lineTo(-.2, -.14); g.lineTo(.05, -.36); g.lineTo(.05, .36); g.lineTo(-.2, .14); g.lineTo(-.42, .14); g.closePath(); g.moveTo(.22, -.18); g.arc(.05, 0, .26, -.8, .8); g.moveTo(.36, -.32); g.arc(.05, 0, .45, -.8, .8); }, mute: g => { g.moveTo(-.42, -.14); g.lineTo(-.2, -.14); g.lineTo(.05, -.36); g.lineTo(.05, .36); g.lineTo(-.2, .14); g.lineTo(-.42, .14); g.closePath(); g.moveTo(.2, -.16); g.lineTo(.48, .16); g.moveTo(.48, -.16); g.lineTo(.2, .16); }
 };
-function button(k, x, y, r, col, f, pulse) {
-  const id = 'b_' + k, p = (press.id === id ? 1 - .14 * Math.max(0, 1 - (now - press.t) * 4) : 1) * (pulse ? 1 + .06 * Math.sin(now * 6) : 1), q = r * p; HIT.push({ id, x, y, r: r * 1.2, f });
-  X.save(); X.shadowColor = 'rgba(120,50,80,.35)'; X.shadowBlur = 14; X.shadowOffsetY = 6; X.fillStyle = col; X.beginPath(); X.arc(x, y, q, 0, TAU); X.fill(); X.restore(); X.strokeStyle = '#fff'; X.lineWidth = 10; X.beginPath(); X.arc(x, y, q, 0, TAU); X.stroke();
-  X.save(); X.translate(x, y); X.scale(q, q); X.lineWidth = k === 'back' || k === 'ok' ? .24 : .15; X.lineCap = X.lineJoin = 'round'; X.beginPath(); ICON[k](X); X.stroke(); X.restore();
+const tone = (c, k) => { const n = parseInt(c.slice(1), 16), f = v => Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; };
+function button(k, x, y, r, col, f, pulse) {                            // 膠掣：深色厚邊、上光、撳落去會沉
+  const id = 'b_' + k, dn = press.id === id ? Math.max(0, 1 - (now - press.t) * 4) : 0, q = r * (1 - .06 * dn) * (pulse ? 1 + .06 * Math.sin(now * 6) : 1), e = q * .15, y1 = y + e * dn, arc = (yy, R, c) => { X.fillStyle = c; X.beginPath(); X.arc(x, yy, R, 0, TAU); X.fill(); }; HIT.push({ id, x, y, r: r * 1.2, f });
+  X.save(); X.shadowColor = 'rgba(70,30,80,.4)'; X.shadowBlur = 16; X.shadowOffsetY = 8; arc(y + e, q * 1.1, '#fff'); X.restore(); arc(y1, q * 1.1, '#fff'); arc(y + e, q * .96, tone(col, -.32));
+  const g = X.createLinearGradient(0, y1 - q, 0, y1 + q); g.addColorStop(0, tone(col, .3)); g.addColorStop(.5, col); g.addColorStop(1, tone(col, -.1)); arc(y1, q * .96, g); X.save(); X.beginPath(); X.arc(x, y1, q * .88, 0, TAU); X.clip(); X.fillStyle = 'rgba(255,255,255,.3)'; X.beginPath(); X.ellipse(x, y1 - q * .62, q * .74, q * .42, 0, 0, TAU); X.fill(); X.restore();
+  X.save(); X.translate(x, y1); X.scale(q, q); X.lineWidth = k === 'back' || k === 'ok' ? .24 : .15; X.lineCap = X.lineJoin = 'round'; X.save(); X.translate(0, .06); X.strokeStyle = tone(col, -.42); X.beginPath(); ICON[k](X); X.stroke(); X.restore(); X.strokeStyle = '#fff'; X.beginPath(); ICON[k](X); X.stroke(); X.restore();
 }
 // 去下一個場景：圖＋箭嘴（一睇就知去邊）
 function nextBtn(img, x, y, r, f, strong) {
   const q = r * (press.id === 'b_ok' ? 1 - .14 * Math.max(0, 1 - (now - press.t) * 4) : 1) * (1 + (strong ? .07 : .025) * Math.sin(now * (strong ? 6 : 3))); HIT.push({ id: 'b_ok', x, y, r: r * 1.25, f });
-  X.save(); X.shadowColor = 'rgba(120,50,80,.4)'; X.shadowBlur = 16; X.shadowOffsetY = 7; X.fillStyle = '#7ccf72'; X.beginPath(); X.arc(x, y, q, 0, TAU); X.fill(); X.restore(); X.strokeStyle = '#fff'; X.lineWidth = 11; X.beginPath(); X.arc(x, y, q, 0, TAU); X.stroke(); X.fillStyle = '#f3ffe9'; X.beginPath(); X.arc(x, y, q * .84, 0, TAU); X.fill();
+  const e_ = q * .14, arc_ = (yy, R, c) => { X.fillStyle = c; X.beginPath(); X.arc(x, yy, R, 0, TAU); X.fill(); }; X.save(); X.shadowColor = 'rgba(70,30,80,.42)'; X.shadowBlur = 18; X.shadowOffsetY = 8; arc_(y + e_, q * 1.09, '#fff'); X.restore(); arc_(y, q * 1.09, '#fff'); arc_(y + e_, q * .97, '#4c9c45'); const g_ = X.createLinearGradient(0, y - q, 0, y + q); g_.addColorStop(0, '#a5e58b'); g_.addColorStop(1, '#62c158'); arc_(y, q * .97, g_); arc_(y, q * .82, '#fbfff3');
   at(img, x - q * .04, y, q * 1.4, 0, q * 1.4); const ax = x + q * .74 + Math.sin(now * 5) * 5, ay = y + q * .66; X.fillStyle = '#ff7fa8'; X.beginPath(); X.arc(ax, ay, q * .4, 0, TAU); X.fill(); X.lineWidth = 7; X.stroke(); X.save(); X.translate(ax, ay); X.scale(q * .4, q * .4); X.lineWidth = .26; X.lineCap = X.lineJoin = 'round'; X.beginPath(); X.moveTo(-.42, 0); X.lineTo(.4, 0); X.moveTo(.06, -.36); X.lineTo(.42, 0); X.lineTo(.06, .36); X.stroke(); X.restore();
 }
-const hearts = (n, max) => { for (let i = 0; i < max; i++) { X.save(); X.translate(215 + i * 78, 88); const k = i < n ? 1 + .06 * Math.sin(now * 3 + i) : 1; heartPath(X, 26 * k); X.lineJoin = 'round'; X.strokeStyle = '#fff'; X.lineWidth = 10; X.stroke(); X.fillStyle = i < n ? '#ff6f9c' : '#f7dbe6'; X.fill(); X.restore(); } };
-function label(t, x, y, s, rot, k, col = '#ff8fb4') { if (k <= 0) return; X.save(); X.translate(x, y); X.rotate(rot); const z = Math.max(.01, back(cl(k))); X.scale(z, z); X.font = `900 ${s}px "Microsoft JhengHei","PingFang HK","Noto Sans TC",sans-serif`; X.textAlign = 'center'; X.textBaseline = 'middle'; X.lineJoin = 'round'; for (const [w, c, d] of [[.36, '#b0688a', 7], [.36, '#fff8fb', 0], [.12, '#7a3b57', 0]]) { X.lineWidth = s * w; X.strokeStyle = c; X.strokeText(t, 0, d); } X.fillStyle = col; X.fillText(t, 0, 0); X.restore(); }
+const hearts = (n, max) => { const hw = max * 78 + 26; X.save(); X.shadowColor = 'rgba(70,30,80,.3)'; X.shadowBlur = 12; X.shadowOffsetY = 6; X.fillStyle = '#fff'; X.beginPath(); X.roundRect(163, 46, hw, 84, 42); X.fill(); X.restore(); X.fillStyle = '#ffe3ec'; X.beginPath(); X.roundRect(171, 54, hw - 16, 68, 34); X.fill(); for (let i = 0; i < max; i++) { X.save(); X.translate(215 + i * 78, 88); const k = i < n ? 1 + .06 * Math.sin(now * 3 + i) : 1; heartPath(X, 26 * k); X.lineJoin = 'round'; X.strokeStyle = '#fff'; X.lineWidth = 10; X.stroke(); X.fillStyle = i < n ? '#ff6f9c' : '#f7dbe6'; X.fill(); X.restore(); } };
+function label(t, x, y, s, rot, k, col = '#ff8fb4') { if (k <= 0) return; X.save(); X.translate(x, y); X.rotate(rot); const z = Math.max(.01, back(cl(k))); X.scale(z, z); X.font = `900 ${s}px "Microsoft JhengHei","PingFang HK","Noto Sans TC",sans-serif`; X.textAlign = 'center'; X.textBaseline = 'middle'; X.lineJoin = 'round'; for (const [w, c, d] of [[.36, '#b0688a', 7], [.36, '#fff8fb', 0], [.12, '#7a3b57', 0]]) { X.lineWidth = s * w; X.strokeStyle = c; X.strokeText(t, 0, d); } if (s > 50 && col[0] === '#') { const g = X.createLinearGradient(0, -s * .5, 0, s * .5); g.addColorStop(0, tone(col, .38)); g.addColorStop(.5, col); g.addColorStop(1, tone(col, -.12)); X.fillStyle = g; } else X.fillStyle = col; X.fillText(t, 0, 0); X.restore(); }
 // 提示手指：閒咗一陣先出現
 let idleAt = 0; const hint = (x, y, wait = 5, mv = 0) => { if (now - idleAt < wait || TR) return; const u = now * 3.4, k = Math.min(1, now - idleAt - wait), px = x + (mv ? Math.sin(u) * mv : 0), py = y + (mv ? Math.cos(u * 2) * mv * .2 : Math.abs(Math.sin(u)) * 26); X.globalAlpha = k; at('pointer', px + 74, py + 92, 210); X.globalAlpha = 1; };
 // 帷幕轉場
@@ -190,7 +203,7 @@ const useTool = n => { if (!GS.used[n]) { GS.used[n] = 1; AU.play('magic'); burs
 const nUsed = () => ['blush', 'sticker', 'glitter', 'balm', 'bow'].filter(k => GS.used[k]).length;
 function sVanity() {
   V.z = lerp(V.z || 1, V.tool && V.tool !== 'bow' ? 1.5 : V.tool ? 1.18 : 1, .12); CAM = [V.z, 0, 0, V.z, 966 * (1 - V.z), 555 * (1 - V.z)];      // 揀咗工具就推近塊鏡，細手指先夠位
-  X.setTransform(...CAM); X.drawImage(A.bg_vanity, 0, 0, VW, VH);
+  X.setTransform(...CAM); STAGE.draw('vanity', 0, 0, VW, VH);
   X.save(); X.beginPath(); X.ellipse(MIR.x, MIR.y, MIR.rx, MIR.ry, 0, 0, TAU); X.clip(); GS.pose = { headR: Math.sin(st.t * 1.1) * 1.4 - 1, shR: 6, shL: -6, elR: 0, elL: 0, bodyY: 0, hairR: Math.sin(st.t * 1.6) * 3, hairL: Math.sin(st.t * 1.6 + 1) * -3 };
   puppet(MIR.x, 1262, 1230, { noCrown: true, bare: true, shadow: 'rgba(0,0,0,0)' }); X.setTransform(...CAM); const G = X.createLinearGradient(760, 220, 1170, 800); G.addColorStop(0, 'rgba(255,255,255,.26)'); G.addColorStop(.2, 'rgba(255,255,255,0)'); G.addColorStop(1, 'rgba(230,205,255,.22)'); X.fillStyle = G; X.fillRect(700, 200, 540, 620); X.restore(); X.setTransform(1, 0, 0, 1, 0, 0); CAM = [1, 0, 0, 1, 0, 0]; GS.pose = null;
   TOOLS.forEach(([k, n], i) => bubble('t_' + k, 360 + i * 240, 952, 90, V.tool === k, k === 'bow' && GS.bow ? 'bow_' + GS.bow : n, () => { V.tool = k; V.did = false; V.demoT = now; LATER = []; AU.play('pick'); if (k === 'bow' && !GS.bow) setBow('pink'); AU.say(k); }));
@@ -271,7 +284,7 @@ const TABS = [['dress', 'gown_rose'], ['crown', 'crown_rose'], ['shoes', 'shoe_r
 const canShoes = () => KITS[GS.suit] && KITS[GS.suit].gown && !KITS[GS.suit].tail;
 const wear = (k, f, big) => { GS.tried[k] = 1; W.spin = { t: now, f, big, done: false }; AU.play(big ? 'whoosh' : 'pop'); };
 function sWardrobe() {
-  X.drawImage(A.bg_wardrobe, 0, 0, VW, VH); let sx = 1;
+  STAGE.draw('wardrobe', 0, 0, VW, VH); let sx = 1;
   if (W.spin) { const u = (now - W.spin.t) / (W.spin.big ? .85 : .5); if (u >= .5 && !W.spin.done) { W.spin.done = true; W.spin.f(); if (W.spin.big) { AU.play('magic'); burst(960, 520, 26, 760); react(pickOne(['p04', 'p00', 'p06']), 1.4); setAct(pickOne(['dance', 'wave', 'jump'])); } else { burst(960, 420, 10, 420); react('p04', .8); } } if (u >= 1) W.spin = null; else sx = W.spin.big ? Math.cos(u * TAU * 1.5) : Math.cos(u * Math.PI * 2) * .5 + .5; }
   if (st.act !== 'idle' && now - (GS.actAt || 0) > 2.6) setAct('idle');
   puppet(960, 893, 880, { sx }); drawFX();
@@ -291,7 +304,7 @@ const B = { t: 0, snap: null, stamped: false, fw: 0, pet: 0 };
 // 一班鴨歡呼：聲＋「呱！」字＋跳高啲
 function hooray(n, spread, g, big) { AU.ducks(n, spread, g, big); B.hop = now; for (let i = 0; i < Math.min(7, Math.ceil(n * .6)); i++) add({ t: now + rnd(spread), x: Math.random() < .5 ? rnd(90, 420) : rnd(1510, 1840), y: rnd(610, 830), k: 'gua', r: rnd(38, 60), rot: rnd(-.2, .2), vr: 0, vy: -95, life: 1.1, c: pickOne(['#ffcf33', '#ff8fb4', '#ffb03a']) }); }
 function sBall() {
-  X.drawImage(A.bg_ballroom, 0, 0, VW, VH); X.save(); X.globalCompositeOperation = 'soft-light'; const G = X.createRadialGradient(960, 560, 60, 960, 560, 780); G.addColorStop(0, 'rgba(255,250,215,.9)'); G.addColorStop(1, 'rgba(90,50,130,.5)'); X.fillStyle = G; X.fillRect(0, 0, VW, VH); X.restore();
+  STAGE.draw('ballroom', 0, 0, VW, VH); X.save(); X.globalCompositeOperation = 'soft-light'; const G = X.createRadialGradient(960, 560, 60, 960, 560, 780); G.addColorStop(0, 'rgba(255,250,215,.9)'); G.addColorStop(1, 'rgba(90,50,130,.5)'); X.fillStyle = G; X.fillRect(0, 0, VW, VH); X.restore();
   const u = now - B.t, k = ease(seg(u, .9, 4.3)), H = lerp(330, 1030, k), feet = lerp(650, 1012, k), walk = u < 4.3;
   if (walk) { if (st.act !== 'walk') setAct('walk'); } else if (st.act === 'walk') { setAct('wave'); AU.play('cheer'); burst(960, 420, 30, 900); hooray(7, .5, .8); AU.say('ball'); later(1.75, () => hooray(18, 1.4, 1, true)); later(5.6, () => { if (!B.snap && !B.want) AU.say('photo'); }); B.amb = now + 7.5; } else if (now - GS.actAt > 3.4) setAct(pickOne(['wave', 'dance', 'jump', 'wave', 'flap']));
   if (!B.snap && u > .5 && now > B.amb) { hooray(walk ? 5 : 3, .8, walk ? .75 : .5); B.amb = now + (walk ? .95 : rnd(2.6, 4)); }
@@ -310,7 +323,7 @@ function snap() { if (!B.snap && !B.want) { AU.play('shutter'); AU.stopSay(); B.
 function photo() {
   const u = now - B.ph; X.fillStyle = `rgba(90,40,80,${.45 * seg(u, .1, .5)})`; X.fillRect(0, 0, VW, VH);
   const f = A.photo_frame, h = 960, w = h * f.width / f.height, k = back(seg(u, .15, .75)), hole = B.hole; X.save(); X.translate(700, lerp(-700, 540, k)); X.rotate(-.05); const z = h / f.height; X.scale(z, z); X.translate(-f.width / 2, -f.height / 2); X.save(); X.beginPath(); X.rect(hole[0], hole[1], hole[2], hole[3]); X.clip(); X.drawImage(B.snap, hole[0], hole[1], hole[2], hole[3]); X.restore(); X.drawImage(f, 0, 0); X.restore();
-  if (u > 1.5) { if (!B.stamped) { B.stamped = true; AU.play('stamp'); GS.award++; try { localStorage.setItem('duckpark_princess', GS.award); } catch (e) {} burst(1400, 420, 26, 800); AU.ducks(8, .6, .8); later(.8, () => AU.say('award')); later(4.2, () => AU.ducks(16, 1.2, .9, true)); } const s = lerp(2.3, 1, ease(seg(u, 1.5, 1.72))); at('award', 1400, 410, 560 * s, .08 + Math.sin(now * 2) * .03); }
+  if (u > 1.5) { if (!B.stamped) { B.stamped = true; AU.play('stamp'); GS.award++; SV.set('princess', GS.award); burst(1400, 420, 26, 800); AU.ducks(8, .6, .8); later(.8, () => AU.say('award')); later(4.2, () => AU.ducks(16, 1.2, .9, true)); } const s = lerp(2.3, 1, ease(seg(u, 1.5, 1.72))); at('award', 1400, 410, 560 * s, .08 + Math.sin(now * 2) * .03); }
   drawFX();
   if (u > 2.3) { button('again', 1230, 900, 78, '#ff9fc0', () => { AU.play('magic'); fresh(); go('vanity'); }); if (!NET.on || NET.dl) button('save', 1420, 900, 78, '#8cc9ee', savePhoto); button('home', 1610, 900, 78, '#7ccf72', () => { AU.play('pop'); go('map'); }, true); }
   if (u < .3) { X.fillStyle = `rgba(255,255,255,${1 - u / .3})`; X.fillRect(0, 0, VW, VH); }
@@ -347,7 +360,7 @@ function frame(ms) {
     if (A.sticker_duck.complete && A.sticker_duck.naturalWidth) at('sticker_duck', 580 + 760 * k, 450 - Math.abs(Math.sin(now * 6)) * 30, 150);
     if (ready >= ASSETS.length) { for (const n in KITS) if (KITS[n].gown && !KITS[n].tail) KITS[n].tee.pivot[0] = A['gown_' + n].width / 2; KITS.mermaid.tee.pivot[0] = A.mermaid_top.width / 2; B.hole = findHole(); thumbs(); M3.start(); enter('map'); }
   } else {
-    HIT = []; SCN[GS.scene](); if (GS.scene !== 'map') M3.hide(); if (B.want && B.want !== 1 && !B.snap) { B.snap = B.want; B.want = null; B.ph = now; FX = []; } curtains();
+    HIT = []; SCN[GS.scene](); if (GS.scene !== 'map') M3.hide(); STAGE.side(); STAGE.frame(); if (B.want && B.want !== 1 && !B.snap) { B.snap = B.want; B.want = null; B.ph = now; FX = []; } curtains();
   }
   if (LATER.length) { const q = LATER.filter(l => now >= l.t); LATER = LATER.filter(l => now < l.t); q.forEach(l => l.f()); }
   requestAnimationFrame(frame);

@@ -1,6 +1,6 @@
 // 挖沙：挖寶 dig → 起沙堡 castle（淋水 → 揀沙模 → 入沙 → 放上去 → 拍 → 拎起；裝飾；鴨仔入伙）。共用 game.js 嘅人偶、按鈕、特效、語音
 // 沙堡零件 k_* 全部由 挖沙\沙模\沙模.py 用同一部正交鏡頭（俯角 20°）計出嚟；KPART＝每件嘅錨點 [x, y, 闊, 高]（底部圓心，150 px = 1 單位）
-const SP = { award: 0 }; try { SP.award = +localStorage.getItem('duckpark_sand') || 0; } catch (e) {}
+const SP = { award: 0 }; SP.award = +SV.get('sand') || 0;
 const TREAS = ['starfish', 'duck', 'car', 'ball', 'conch', 'crab', 'boat', 'dino', 'fish', 'whale', 'train', 'gem'], MND = [[900, 852, 350], [690, 690, 300], [1130, 680, 300], [1570, 690, 300], [1380, 852, 350]];
 // 寶物埋喺沙堆後面淨係露少少：[角度, 三個階段嘅高度（× 沙堆闊）]，由 挖沙\埋深.py 計出嚟（露出 8%／15%／27%）
 const PEEK = { shell: [0, 0.433, 0.367, 0.466], starfish: [0, 0.443, 0.414, 0.5], duck: [20, 0.435, 0.375, 0.499], car: [-8, 0.51, 0.423, 0.503], ball: [0, 0.421, 0.355, 0.461], conch: [-45, 0.415, 0.369, 0.478], crab: [-38, 0.425, 0.378, 0.482], boat: [0, 0.489, 0.432, 0.535], dino: [-90, 0.473, 0.42, 0.51], fish: [90, 0.432, 0.395, 0.499], whale: [-72, 0.487, 0.443, 0.537], train: [-50, 0.423, 0.36, 0.454], gem: [60, 0.405, 0.345, 0.458] };
@@ -22,7 +22,7 @@ function digAt(i) {
   const m = DG.m[i]; if (m.s >= 3 || DG.act || DG.cl) return; DG.act = { i, t: now, hit: false }; DG.did = true; if (m.s === 0) sayN('dig');
 }
 function sDig() {
-  X.drawImage(A.bg_sand, 0, 0, VW, VH); const D = DG, n = D.got.length;
+  STAGE.draw('sand', 0, 0, VW, VH); const D = DG, n = D.got.length;
   D.m.map((m, i) => [m, i]).sort((a, b) => a[0].p[1] - b[0].p[1]).forEach(([m, i]) => {
     const [x, y, w] = m.p, a = D.act && D.act.i === i ? now - D.act.t : 9, sh = a > .2 && a < .5 ? Math.sin(a * 60) * 5 : 0, v = ['s_m1', 's_m1', 's_m2', 's_m3'][m.s], im = A[v], hh = w * im.height / im.width * (m.s === 1 ? .84 : 1); shadeS(x + 8, y - 18, w * .47);
     if (m.s < 3) { const I = A['s_' + m.n], h = Math.min(w * .5, w * .5 * I.height / I.width), K = PEEK[m.n], r = Math.sin(now * 2 + i * 2) * .04; at(I, x, y - K[1 + m.s] * w - (now - idleAt > 1 ? Math.abs(Math.sin(now * 3 + i * 1.3)) * 5 : 0), h, r + K[0] * Math.PI / 180, w * .5); }
@@ -141,7 +141,7 @@ function station(C) {                                                  // 右邊
 }
 let WP = null; const wetPile = () => { if (!WP) { const i = A.s_pile; WP = mk(i.width, i.height); const g = WP.getContext('2d'); g.drawImage(i, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(140,85,25,.34)'; g.fillRect(0, 0, WP.width, WP.height); } return WP; };
 function sCastle() {
-  const C = CT, end = C.ph === 'end'; X.drawImage(A.bg_sand, 0, 0, VW, VH); const hot = C.ph === 'put' && !C.act ? slotsFor(C.mold) : []; drawCastle(); C.deco.forEach(drawDeco);
+  const C = CT, end = C.ph === 'end'; STAGE.draw('sand', 0, 0, VW, VH); const hot = C.ph === 'put' && !C.act ? slotsFor(C.mold) : []; drawCastle(); C.deco.forEach(drawDeco);
   if (end) { sHome(); return; }
   // 放得嘅位：半透明影子＋閃框
   hot.forEach(c => { const [x, y] = slotXY(c), n = C.mold, near_ = C.drag && Math.hypot(C.q[0] - x, C.q[1] - y) < 210; X.globalAlpha = (near_ ? .8 : .42) + .14 * Math.sin(now * 6); kp('k_' + n, x, y); X.globalAlpha = 1; if (!near_) { X.save(); X.globalAlpha = .7 + .3 * Math.sin(now * 6); const w = (n === 'gate' ? 1.5 : KT[n] === 0 ? 1.1 : .78) * KU; for (const [lw, co] of [[13, '#fff'], [7, '#ff6f9c']]) { X.beginPath(); X.ellipse(x, y, w, w * KS + 6, 0, 0, TAU); X.setLineDash([20, 22]); X.lineDashOffset = -now * 40; X.lineCap = 'round'; X.lineWidth = lw; X.strokeStyle = co; X.stroke(); } X.restore(); } });
@@ -182,7 +182,7 @@ function sHome() {
   const W_ = [['h_fever_3', 0, .3], ['h_tummy_3', -1, 1.1], ['h_cold_3', 1, 1.7]]; W_.slice(1).forEach(([n, s, t0], i) => { const k = ease(seg(u, t0, t0 + 2)), x = lerp(1980, KX + s * 235, k), y = lerp(960, 872, k), j = Math.abs(Math.sin(now * (k < 1 ? 9 : 4.6) + i)) * (k < 1 ? 22 : 26); shadeS(x, y - 4, 56); at(n, x, y - j - 82, 165, Math.sin(now * 5 + i) * .06); HIT.push({ id: 'd' + i, x, y: y - 80, r: 95, f: () => { AU.ducks(4, .4, 1); burst(x, y - 120, 10, 360, 'heart', { c: '#ff8fb4' }); } }); });
   { const k = ease(seg(u, .3, 2.1)), g = ease(seg(u, 2.1, 2.7)), bk = ease(seg(u, 3.1, 3.6)); if (g < 1) { const x = lerp(1960, door[0], k), h = lerp(200, 128, k), y = lerp(950, door[1] + 26, k) - g * 26; shadeS(x, y - 3, h * .32); at('h_fever_3', x, y - h / 2 - Math.abs(Math.sin(now * 9)) * 18 * (1 - g), h * (1 - g * .15)); } else { X.save(); X.beginPath(); X.moveTo(door[0] - dw + 6, door[1]); X.lineTo(door[0] - dw + 6, door[1] - dh + dw); X.arc(door[0], door[1] - dh + dw, dw - 6, Math.PI, 0); X.lineTo(door[0] + dw - 6, door[1]); X.closePath(); X.clip(); at('h_fever_3', door[0] + lerp(90, 0, bk), door[1] - 48 - Math.abs(Math.sin(now * 4)) * 5, 108, Math.sin(now * 3) * .06); X.restore(); } }
   girlS2(270, 1000, 800, u); drawFX(); label('鴨仔有屋住喇！', 575, 130, 88, -.04, (u - .4) * 3, '#ffb03a');
-  if (u > 3.6) { if (!C.st) { C.st = 1; AU.play('stamp'); SP.award++; try { localStorage.setItem('duckpark_sand', SP.award); } catch (e) {} burst(1730, 330, 26, 700); later(.8, () => AU.say('d_award')); later(4.6, () => AU.ducks(14, 1.1, .9, true)); } at('s_award', 1730, 330, 380 * lerp(2.2, 1, ease(seg(u, 3.6, 3.82))), .06 + Math.sin(now * 2) * .03); }
+  if (u > 3.6) { if (!C.st) { C.st = 1; AU.play('stamp'); SP.award++; SV.set('sand', SP.award); burst(1730, 330, 26, 700); later(.8, () => AU.say('d_award')); later(4.6, () => AU.ducks(14, 1.1, .9, true)); } at('s_award', 1730, 330, 380 * lerp(2.2, 1, ease(seg(u, 3.6, 3.82))), .06 + Math.sin(now * 2) * .03); }
   button('back', 90, 90, 58, '#ffd84a', () => { AU.play('pop'); go('map'); }); if (u > 4.8) { button('again', 1640, 660, 72, '#ff9fc0', () => { AU.play('magic'); go('dig'); }); button('home', 1820, 660, 72, '#7ccf72', () => { AU.play('pop'); go('map'); }, true); }
 }
 function girlS2(x, feet, H, u) { if (now - (GS.actAt || 0) > 2.6 || st.act === 'walk') setAct(pickOne(['dance', 'jump', 'wave', 'dance'])); if (now > GS.faceUntil) react(pickOne(['p04', 'p06', 'p00']), 2); puppet(x, feet, H, { shadow: 'rgba(120,85,40,.25)' }); HIT.push({ id: 'girl', x, y: feet - H * .55, r: 170, low: 1, f: () => { AU.play('giggle'); AU.ducks(5, .5, .9); setAct('jump'); } }); }

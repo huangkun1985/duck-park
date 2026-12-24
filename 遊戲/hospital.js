@@ -1,7 +1,7 @@
 // 鴨仔醫院：候診室 wait → 診症室 exam → 出院 door。共用 game.js 嘅人偶、按鈕、特效、語音
 Object.assign(KITS, { doctor: { ...KITS.rose, gown: 'doctor', over: true, tee: { pivot: [236, 4], at: [270, 236], s: 2.05 }, shX: 70, shY: 322, slA: { pivot: [88, 22], cuff: [46, 160] }, slB: { pivot: [27, 22], cuff: [69, 160] }, slS: 1.75, shoeA: { pivot: [142.6, 52] }, shoeB: { pivot: [53.4, 52] }, shoeS: 1.5 } });
 CRN.doctor = [118, 1.35]; A.necklace_doctor = IMG['cp_@necklace_doctor'] = A.h_neck; A.necklace_doctor2 = IMG['cp_@necklace_doctor2'] = A.h_neck2;
-const HS = { cured: {}, over: false, award: 0 }; try { HS.award = +localStorage.getItem('duckpark_doctor') || 0; } catch (e) {}
+const HS = { cured: {}, over: false, award: 0 }; HS.award = +SV.get('doctor') || 0;
 // 病人：s 喺床上嘅大細；seat 候診室位 [x, 腳, 大細]；steps 由頭到尾要做嘅嘢
 const PAT = {
   fever: { s: .98, last: 3, seat: [262, 802, .5], icon: 'thermo', steps: ['thermo', 'ice'] },
@@ -36,7 +36,7 @@ function thinkH(x, y, r, n, tx, ty) { X.save(); X.fillStyle = '#fff'; X.shadowCo
 // ---------- 候診室 ----------
 const WT = { hop: {}, call: null };
 function sWait() {
-  X.drawImage(A.bg_wait, 0, 0, VW, VH); const left = PIDS.filter(p => !HS.cured[p]), n = nCured(); if (st.act !== 'idle' && now - (GS.actAt || 0) > 2.6) setAct('idle');
+  STAGE.draw('wait', 0, 0, VW, VH); const left = PIDS.filter(p => !HS.cured[p]), n = nCured(); if (st.act !== 'idle' && now - (GS.actAt || 0) > 2.6) setAct('idle');
   const nurse = Math.sin(now * 2.4); X.save(); shadeH(1735, 985, 95); at('h_nurse', 1735, 845 - Math.abs(nurse) * 8, 300, nurse * .03); X.restore(); doctor(1330, 1000, 860); drawFX();
   PIDS.forEach((p, i) => {
     const q = PAT[p], [x, y, s] = q.seat, ok = HS.cured[p], img = A['h_' + p + '_1'], h = img.height * s, u = now - (WT.hop[p] || -9), hop = u < .6 ? Math.sin(u / .6 * Math.PI) * 60 : ok ? Math.abs(Math.sin(now * 4 + i)) * 16 : 0; let v = 1, r = ok ? Math.sin(now * 4 + i) * .04 : Math.sin(now * 2 + i * 1.7) * .02;
@@ -83,7 +83,7 @@ INP.exam = EXIN;
 function tubes(L) { X.lineCap = 'round'; for (const [w, c] of [[17, '#8c4a4a'], [11, L[4] || '#e98a8a']]) { X.strokeStyle = c; X.lineWidth = w; X.beginPath(); X.moveTo(...L[0]); X.bezierCurveTo(...L[1], ...L[2], ...L[3]); X.stroke(); } }
 function sExam() {
   const id = EX.id, P_ = PAT[id], s = cur(), n = curN(), rdy = ready_(), T_ = s.at && dpt(...s.at), u = EX.snap ? now - EX.snap : 0, xr = n === 'xray' && !EX.cure;
-  X.drawImage(A.bg_exam, 0, 0, VW, VH); EX.dim = lerp(EX.dim, xr && rdy && !EX.burp ? .6 : 0, .1); if (EX.dim > .01) { X.fillStyle = `rgba(28,38,84,${EX.dim})`; X.fillRect(0, 0, VW, VH); }
+  STAGE.draw('exam', 0, 0, VW, VH); EX.dim = lerp(EX.dim, xr && rdy && !EX.burp ? .6 : 0, .1); if (EX.dim > .01) { X.fillStyle = `rgba(28,38,84,${EX.dim})`; X.fillRect(0, 0, VW, VH); }
   EX.arm = lerp(EX.arm, EX.cure ? 0 : EX.hold || EX.snap ? 74 : rdy ? 40 : 6, .14); if (EX.cure) { if (now - EX.cure > 2.2 && st.act === 'jump') setAct('wave'); } else if (st.act !== 'idle' && now - (GS.actAt || 0) > 1.6) setAct('idle');
   if (st.act === 'idle' && !EX.cure) doctor(340, 1010, 850, { pose: { shL: -EX.arm + Math.sin(now * 3) * 2, elL: -EX.arm * .12, shR: 8, headR: EX.arm * .06 }, neck: n === 'steth' && rdy ? 'doctor2' : 0 }); else doctor(340, 1010, 850, { neck: n === 'steth' && rdy && !EX.cure ? 'doctor2' : 0 }); EX.neck = app(place(HOOK.tm, [270, 250], [146, 0], 0, 1.05), 146, 346);
   // 病鴨
@@ -141,10 +141,10 @@ function bpDraw(show, tapp) {                                            // 泵�
 // ---------- 出院 ----------
 const DR = { t: 0 };
 function sDoor() {
-  const u = now - DR.t, ok = PIDS.filter(p => DR.who[p]), all = ok.length === 5; X.drawImage(A.bg_door, 0, 0, VW, VH); if (now - (DR.pet || 0) > .13) { DR.pet = now; add({ x: rnd(VW), y: -30, k: 'petal', vy: rnd(130, 240), r: rnd(9, 17), life: 6, c: pickOne(['#9fe0c8', '#ffb3c9', '#ffd84a', '#fff', '#a9d8f5']) }); }
+  const u = now - DR.t, ok = PIDS.filter(p => DR.who[p]), all = ok.length === 5; STAGE.draw('door', 0, 0, VW, VH); if (now - (DR.pet || 0) > .13) { DR.pet = now; add({ x: rnd(VW), y: -30, k: 'petal', vy: rnd(130, 240), r: rnd(9, 17), life: 6, c: pickOne(['#9fe0c8', '#ffb3c9', '#ffd84a', '#fff', '#a9d8f5']) }); }
   const pos = [[215, 1000, .66], [490, 940, .52], [1420, 945, .6], [1700, 1010, .66], [735, 1030, .5]]; if (now - (GS.actAt || 0) > 3) setAct(pickOne(['jump', 'wave', 'dance'])); [...ok, 'nurse'].forEach((p, i) => { if (p === 'nurse') { shadeH(1210, 985, 80); at('h_nurse', 1210, 850 - Math.abs(Math.sin(now * 4)) * 24, 270); return; } const [x, y, s] = pos[i], j = Math.abs(Math.sin(now * 4.6 + i * 1.3)) * (36 + 40 * cl(1 - (now - (DR.hop || -9)) / 1.5)); shadeH(x, y - 6, 100); pduck(p, PAT[p].last, x, y - j, s * (p === 'jab' ? .68 : p === 'tummy' ? .92 : 1), 0, Math.sin(now * 4.6 + i) * .06); HIT.push({ id: 'd_' + p, x, y: y - 160, r: 130, f: () => { AU.ducks(4, .4, 1); DR.hop = now; burst(x, y - 200, 10, 360, 'heart', { c: '#ff8fb4' }); } }); });
   doctor(960, 1012, 940); drawFX(); HIT.push({ id: 'girl', x: 960, y: 520, r: 200, low: 1, f: () => { AU.play('giggle'); react(pickOne(['p00', 'p01', 'p06'])); setAct(pickOne(['wave', 'dance', 'jump'])); AU.ducks(6, .5, .9); DR.hop = now; } });
-  label(all ? '全部好返晒！' : '好醫生！', 440, 215, all ? 112 : 128, -.06, (u - .5) * 3, '#5cc9a7'); if (u > 3.2) { if (!DR.st) { DR.st = 1; AU.play('stamp'); HS.award++; try { localStorage.setItem('duckpark_doctor', HS.award); } catch (e) {} burst(1650, 240, 26, 700); later(.8, () => AU.say('h_doctor')); later(3.4, () => { AU.ducks(14, 1.1, .9, true); DR.hop = now; }); } at('h_award', 1650, 235, 380 * lerp(2.2, 1, ease(seg(u, 3.2, 3.42))), .08 + Math.sin(now * 2) * .03); }
+  label(all ? '全部好返晒！' : '好醫生！', 440, 215, all ? 112 : 128, -.06, (u - .5) * 3, '#5cc9a7'); if (u > 3.2) { if (!DR.st) { DR.st = 1; AU.play('stamp'); HS.award++; SV.set('doctor', HS.award); burst(1650, 240, 26, 700); later(.8, () => AU.say('h_doctor')); later(3.4, () => { AU.ducks(14, 1.1, .9, true); DR.hop = now; }); } at('h_award', 1650, 235, 380 * lerp(2.2, 1, ease(seg(u, 3.2, 3.42))), .08 + Math.sin(now * 2) * .03); }
   button('back', 90, 90, 58, '#ffd84a', () => { AU.play('pop'); go('map'); }); if (u > 4.4) { button('again', 1560, 520, 70, '#ff9fc0', () => { AU.play('magic'); go('wait'); }); button('home', 1740, 520, 70, '#7ccf72', () => { AU.play('pop'); go('map'); }, true); }
 }
 const HOSPITAL = { enter(n, from) {

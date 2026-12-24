@@ -1,7 +1,7 @@
 // 鞦韆：揀座椅 pick → 自己識盪 swing（伸腳踢嘢）→ 用腳 give me five → 腳印畫 paint → 大家一齊盪 all → end
 // 鏡頭喺正面：橫樑 z=0，盪向鏡頭 z 變大，大細一律等比 s=D/(D-z)。次序：鏈 → 座椅 → 人 → 腳 → 座椅前欄
 const SWING = (() => {
-  const G = { award: 0, s: null }; try { G.award = +localStorage.getItem('duckpark_swing') || 0; } catch (e) {}
+  const G = { award: 0, s: null }; G.award = +SV.get('swing') || 0;
   const HY = 480, CD = 800, BAR = 158, ROPE = 478, GR = 905, H0 = 620, rad = Math.PI / 180, INK = '#5c3b28';
   const SEATS = ['duck', 'berry', 'star'], SX = [730, 1070, 1410], PAINT = [['red', '#f0504a'], ['yellow', '#ffc928'], ['blue', '#4a9cf0'], ['pink', '#ff7db0'], ['green', '#5fc45a'], ['purple', '#a066dc']];
   const OBJ = [['sun', 12, 1, 210], ['ball', 16, -1, 190], ['tamb', 20, 1, 210], ['balloon', 24, -1, 250], ['cloud', 28, 1, 170], ['star', 32, -1, 190]];      // 名、要盪幾高、邊隻腳、高度
@@ -12,7 +12,7 @@ const SWING = (() => {
 
   // ---------- 畫嘢 ----------
   const pic = (n, x, y, s, r = 0, ax = .5, ay = .5) => { const i = A['w_' + n]; X.save(); X.translate(x, y); X.rotate(r); X.scale(s, s); X.drawImage(i, -i.width * ax, -i.height * ay); X.restore(); };
-  const bg = () => X.drawImage(A.bg_swing, 0, 0, VW, VH), shade = (x, y, w, al = .2) => { X.fillStyle = `rgba(60,80,110,${al})`; X.beginPath(); X.ellipse(x, y, w, w * .17, 0, 0, TAU); X.fill(); };
+  const bg = () => STAGE.draw('swing', 0, 0, VW, VH), shade = (x, y, w, al = .2) => { X.fillStyle = `rgba(60,80,110,${al})`; X.beginPath(); X.ellipse(x, y, w, w * .17, 0, 0, TAU); X.fill(); };
   function geom(x0, deg, H1 = H0, up = 0) { const z = ROPE * Math.sin(deg * rad), s = CD / (CD - z), x = 960 + (x0 - 960) * s, y = HY + (BAR + ROPE * Math.cos(deg * rad) - HY) * s - up, H = H1 * s, k = H / 1190; return { x, y, s, H, k, top: y - 123 * k, gy: HY + (GR - HY) * s, half: 157 * H1 / 1190 }; }
   const LK = {};                                                         // 一節鏈（平、企）預先畫好，唔使每格描
   function link(i) { if (!LK[i]) { const c = mk(66, 40), g = c.getContext('2d'); g.translate(8, 20); g.lineCap = 'round'; for (const [q, w] of [['#5c4a40', 12.4], ['#b9bcc4', 6.8]]) { g.strokeStyle = q; g.lineWidth = w; g.beginPath(); if (i) { g.moveTo(0, 0); g.lineTo(50, 0); } else g.ellipse(25, 0, 25, 12.4, 0, 0, TAU); g.stroke(); } LK[i] = c; } return LK[i]; }
@@ -157,7 +157,7 @@ const SWING = (() => {
     if (u > 1.3) { const c = lerp(960, 960, m), h = lerp(720, 215, m), y = lerp(520, 945, m), w = h * 16 / 9; if (m >= 1) { X.fillStyle = '#8a5a34'; X.fillRect(960 - 120, y + h / 2 - 6, 18, 40); X.fillRect(960 + 102, y + h / 2 - 6, 18, 40); } X.drawImage(D.pic, c - w / 2, y - h / 2, w, h); } else { X.fillStyle = `rgba(90,60,80,${.35 * cl(u * 4)})`; X.fillRect(0, 0, VW, VH); const k = lerp(1.15, 1, back(cl(u / .4))), h = 720 * k; X.drawImage(D.pic, 960 - h * 8 / 9, 520 - h / 2, h * 16 / 9, h); }
     if (u < .3) { X.fillStyle = `rgba(255,255,255,${1 - u / .3})`; X.fillRect(0, 0, VW, VH); }
     if (p === 'all' && u > 3 && D.taps < 1) { const q = geom(D.L[1].x, D.L[1].a, 520); ring(q.x, q.y - 40, 175, 1); ptr(q.x + 10, q.y - 20, (now * 1.1 % 1) > .5 ? 1 : 0); }
-    if (p === 'all' && u > 4 && (D.taps >= 5 || u > 13)) { phase('end'); AU.play('stamp'); G.award++; try { localStorage.setItem('duckpark_swing', G.award); } catch (e) {} AU.ducks(12, 1, .9, true); later(.8, () => say('award')); burst(960, 330, 28, 800); D.L.forEach(q => { q.A = 28; q.tap = now + 2; }); }
+    if (p === 'all' && u > 4 && (D.taps >= 5 || u > 13)) { phase('end'); AU.play('stamp'); G.award++; SV.set('swing', G.award); AU.ducks(12, 1, .9, true); later(.8, () => say('award')); burst(960, 330, 28, 800); D.L.forEach(q => { q.A = 28; q.tap = now + 2; }); }
     if (p === 'end') { const v = now - D.t; at('w_award', 960, 270, 430 * lerp(2.2, 1, ease(cl(v / .22))), Math.sin(now * 2) * .04); if (v > 1.3) { button('again', 1430, 965, 74, '#ff9fc0', () => { AU.play('magic'); fresh(); }); if (!NET.on || NET.dl) button('save', 1600, 965, 74, '#8cc9ee', saveArt); button('home', 1770, 965, 74, '#7ccf72', () => { AU.play('pop'); go('map'); }, true); } }
   }
   function saveArt() { AU.play('pop'); const n = '腳印畫.png', c = D.pic; if (NET.on) { if (NET.dl) c.toBlob(b => NET.dl.save({ filename: n, data: b }).catch(() => {}), 'image/png'); return; } try { const a = document.createElement('a'); a.download = n; a.href = c.toDataURL('image/png'); a.click(); } catch (e) { console.warn('直接開檔案時瀏覽器唔准存相，用單檔版或伺服器開就得'); } }   // 幅畫淨係有腳印，冇相
