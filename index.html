@@ -2,9 +2,36 @@
 <html lang="zh-HK">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="icon" href="data:,">
 <title>啊呱呱鴨鴨公園</title>
-<meta http-equiv="refresh" content="0;url=%E9%81%8A%E6%88%B2/index.html">
+<style>
+html,body{margin:0;height:100%;background:#f6cfdf;font-family:system-ui,sans-serif;color:#a8557a}
+#box{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font-size:22px;font-weight:700}
+#bar{width:min(70vw,420px);height:24px;border-radius:14px;background:#fff;padding:4px}
+#in{height:100%;width:6%;border-radius:10px;background:#ff8fb4}
+button{font:inherit;color:#fff;background:#ff8fb4;border:0;border-radius:24px;padding:12px 32px}
+</style>
 </head>
-<body><a href="%E9%81%8A%E6%88%B2/index.html">入去鴨鴨公園</a></body>
+<body><div id="box"><div id="t">開緊鴨鴨公園…</div><div id="bar"><div id="in"></div></div></div>
+<script>
+// 一次過攞單檔版：逐幅圖攞要 550 幾個請求，GitHub Pages 會封（429）
+(async () => {
+  const TOTAL = 21717135, $ = id => document.getElementById(id);   // 只用嚟計進度
+  try {
+    const r = await fetch('啊呱呱鴨鴨公園_單檔版.html');
+    if (!r.ok) throw new Error(r.status);
+    const rd = r.body.getReader(), parts = []; let n = 0;
+    for (;;) {
+      const { done, value } = await rd.read(); if (done) break;
+      parts.push(value); n += value.length; $('in').style.width = Math.min(100, 6 + 94 * n / TOTAL) + '%';
+    }
+    const html = await new Blob(parts).text();
+    document.open(); document.write(html); document.close();
+  } catch (e) {
+    $('t').textContent = '載入唔到，等陣再試下'; const b = document.createElement('button');
+    b.textContent = '再試'; b.onclick = () => location.reload(); $('bar').replaceWith(b);
+  }
+})();
+</script></body>
 </html>
